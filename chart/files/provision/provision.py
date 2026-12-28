@@ -56,6 +56,7 @@ try:
         print(f"Bucket {BUCKET} present")
 except urllib.error.HTTPError as error:
     body = error.read()
-    if error_code(body) != "BucketAlreadyOwnedByYou":
-        sys.exit(f"Creating bucket {BUCKET} failed with {error.code}: {body.decode(errors='replace')}")
+    code = error_code(body)
+    if code != "BucketAlreadyOwnedByYou":
+        sys.exit(f"Creating bucket {BUCKET} failed with {error.code}: {code or 'unknown'}")
     print(f"Bucket {BUCKET} present")

@@ -64,12 +64,12 @@ components:
     resources:
       requests:
         cpu: 5m
-        memory: 64Mi
+        memory: 128Mi
       limits:
         memory: 512Mi
 provision:
   enabled: true
-  image: python:3.14-alpine
+  image: python:3.14.11-alpine
   env:
     - name: S3_ENDPOINT
       valueFrom:
