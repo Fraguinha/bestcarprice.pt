@@ -12,11 +12,15 @@ FROM node:22-slim AS run
 
 WORKDIR /app
 
+ENV MALLOC_ARENA_MAX=2
+
 COPY --from=build /app/package.json /app/package-lock.json* ./
-RUN npm ci --omit=dev
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/scripts ./scripts
-COPY --from=build /app/entrypoint.sh ./entrypoint.sh
+RUN npm ci --omit=dev && chown -R node:node /app
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --from=build --chown=node:node /app/scripts ./scripts
+COPY --from=build --chown=node:node /app/entrypoint.sh ./entrypoint.sh
+
+USER 1000:1000
 
 EXPOSE 8080
 
