@@ -1,5 +1,4 @@
 import pg from "pg";
-import bcrypt from "bcryptjs";
 
 const DATABASE = process.env.DATABASE || "postgresql://localhost:5432/bestcarprice";
 

@@ -21,7 +21,7 @@ async function startServer() {
 
   compression.configure(app);
 
-  authentication.configure(app, SECRET, DATABASE);
+  authentication.configure(app, SECRET);
 
   routes.configure(app);
 

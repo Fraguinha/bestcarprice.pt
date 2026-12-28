@@ -15,7 +15,6 @@ import {
   findFeaturedCars,
   updateCar,
 } from "../models/car.js";
-import { User } from "../models/user.js";
 
 const router = express.Router();
 
@@ -81,12 +80,6 @@ router.get("/cars/:id", async (req, res) => {
 });
 
 router.post("/cars", authenticator, uploader.array("images", 50), async (req, res) => {
-  const user = req.user as User;
-  if (user.role !== "admin") {
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
-
   const requiredStrings = ['make', 'model', 'fuel', 'transmission', 'body_type', 'color'] as const;
   for (const field of requiredStrings) {
     if (!req.body[field] || typeof req.body[field] !== 'string' || !req.body[field].trim()) {
@@ -160,12 +153,6 @@ router.post("/cars", authenticator, uploader.array("images", 50), async (req, re
 });
 
 router.put("/cars/:id", authenticator, uploader.array("images", 50), async (req, res) => {
-  const user = req.user as User;
-  if (user.role !== "admin") {
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
-
   const id = Number(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid car id" });
@@ -265,12 +252,6 @@ router.put("/cars/:id", authenticator, uploader.array("images", 50), async (req,
 });
 
 router.delete("/cars/:id", authenticator, async (req, res) => {
-  const user = req.user as User;
-  if (user.role !== "admin") {
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
-
   const id = Number(req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid car id" });

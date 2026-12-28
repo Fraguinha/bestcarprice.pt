@@ -1,40 +1,26 @@
 import { Helmet } from "react-helmet-async";
-import { useState } from "react";
-import { useNavigate, Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { toast } from "@/hooks/use-toast";
+import { API_ENDPOINTS } from "@/lib/constants";
+
+function getErrorMessage(error: string | null): string | null {
+  if (!error) return null;
+  if (error === "forbidden" || error === "access_denied") {
+    return "A sua conta não tem permissão para aceder a esta área.";
+  }
+  return "Não foi possível concluir a autenticação. Tente novamente.";
+}
 
 export default function Login() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const { login, user } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const errorMessage = getErrorMessage(searchParams.get("error"));
 
   if (user) {
     return <Navigate to="/admin" replace />;
   }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      await login(email, password);
-      navigate("/admin");
-    } catch (err) {
-      toast({
-        title: "Erro",
-        description: err instanceof Error ? err.message : "Credenciais inválidas",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   return (
     <><Helmet><title>Entrar | Best Car Price</title></Helmet><div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4">
@@ -44,33 +30,15 @@ export default function Login() {
             BEST <span className="wordmark-gold">CAR</span> PRICE
           </span>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="user@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Palavra-passe</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? "A entrar..." : "Entrar"}
-            </Button>
-          </form>
+        <CardContent className="space-y-4">
+          {errorMessage && (
+            <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+              {errorMessage}
+            </p>
+          )}
+          <Button asChild className="w-full">
+            <a href={API_ENDPOINTS.LOGIN}>Entrar com SSO</a>
+          </Button>
         </CardContent>
       </Card>
     </div></>

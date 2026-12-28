@@ -1,43 +1,79 @@
 import express from "express";
-import passport from "passport";
-import { User } from "../models/user.js";
+import {
+  buildAuthorizationUrl,
+  clearSessionCookie,
+  clearTxCookie,
+  createOidcState,
+  exchangeCodeForUser,
+  getAuthConfig,
+  readTxCookie,
+  setSessionCookie,
+  setTxCookie,
+  statesMatch,
+} from "../lib/setup/authentication.js";
 
 const router = express.Router();
 
 router.post("/auth/status", (req, res) => {
-  if (req.isAuthenticated() && req.user) {
-    const user = req.user as User;
-    const safeUser = {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    };
-    res.json({ authenticated: true, user: safeUser });
-  } else {
-    res.json({ authenticated: false });
+  res.setHeader("Cache-Control", "no-store");
+  if (req.user) {
+    res.json({ authenticated: true, user: req.user });
+    return;
+  }
+  res.json({ authenticated: false });
+});
+
+router.get("/auth/login", (req, res) => {
+  const cfg = getAuthConfig();
+  if (!cfg.clientSecret) {
+    res.status(503).send("SSO is not configured");
+    return;
+  }
+  const tx = createOidcState(req, cfg);
+  setTxCookie(res, tx, cfg);
+  res.setHeader("Cache-Control", "no-store");
+  res.redirect(302, buildAuthorizationUrl(tx, cfg));
+});
+
+router.get("/auth/callback", async (req, res) => {
+  const cfg = getAuthConfig();
+  const tx = readTxCookie(req, cfg);
+  clearTxCookie(res, cfg);
+  res.setHeader("Cache-Control", "no-store");
+
+  if (typeof req.query.error === "string") {
+    res.redirect(302, `/login?error=${req.query.error === "access_denied" ? "forbidden" : "sso_failed"}`);
+    return;
+  }
+
+  const code = typeof req.query.code === "string" ? req.query.code : "";
+  const state = typeof req.query.state === "string" ? req.query.state : "";
+  if (!tx || !code || !state || !statesMatch(state, tx.state)) {
+    res.redirect(302, "/login?error=sso_failed");
+    return;
+  }
+
+  try {
+    const user = await exchangeCodeForUser(code, tx, cfg);
+    if (!user) {
+      clearSessionCookie(res, cfg);
+      res.redirect(302, "/login?error=forbidden");
+      return;
+    }
+    setSessionCookie(res, user, cfg);
+    res.redirect(302, cfg.postLoginPath);
+  } catch (err) {
+    console.error("OIDC callback failed:", err);
+    res.redirect(302, "/login?error=sso_failed");
   }
 });
 
-router.post("/auth/login", (req, res, next) => {
-  passport.authenticate("local", (err: any, user: any) => {
-    if (err) return next(err);
-    if (!user) return res.status(401).json({ success: false, error: "Invalid credentials" });
-    req.logIn(user, (err: any) => {
-      if (err) return next(err);
-      const safeUser = {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-      };
-      return res.json({ success: true, user: safeUser });
-    });
-  })(req, res, next);
-});
-
-router.post("/auth/logout", (req, res) => {
-  req.logout(() => {
-    res.json({ success: true });
-  });
+router.post("/auth/logout", (_req, res) => {
+  const cfg = getAuthConfig();
+  clearSessionCookie(res, cfg);
+  clearTxCookie(res, cfg);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ success: true, logoutUrl: `${cfg.issuer}/logout` });
 });
 
 export default router;

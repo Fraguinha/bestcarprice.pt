@@ -36,6 +36,21 @@ components:
           secretKeyRef:
             name: bestcarprice-secrets
             key: SECRET
+      - name: OIDC_ISSUER
+        value: https://auth.fraguinha.com
+      - name: OIDC_INTERNAL_URL
+        value: http://authelia.authelia.svc.cluster.local:9091
+      - name: OIDC_CLIENT_ID
+        value: bestcarprice
+      - name: OIDC_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: bestcarprice-secrets
+            key: OIDC_CLIENT_SECRET
+      - name: OIDC_REQUIRED_GROUP
+        value: bestcarprice
+      - name: OIDC_ALLOWED_ORIGINS
+        value: https://bestcarprice.pt,https://www.bestcarprice.pt
       - name: S3_ENDPOINT
         valueFrom:
           secretKeyRef:

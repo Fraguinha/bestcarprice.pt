@@ -1,16 +1,11 @@
 export interface User {
-  id: number;
+  id: string;
   email: string;
-  role: string;
+  name: string;
+  role: "admin";
 }
 
 export interface AuthStatus {
   authenticated: boolean;
   user?: User;
-}
-
-export interface LoginResponse {
-  success: boolean;
-  user?: User;
-  error?: string;
 }

@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@/lib/constants";
 import type { Car, CarFilters } from "@/types/car";
-import type { AuthStatus, LoginResponse } from "@/types/user";
+import type { AuthStatus } from "@/types/user";
 
 async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -117,14 +117,6 @@ export async function deleteCar(id: number): Promise<void> {
 
 export async function checkAuthStatus(): Promise<AuthStatus> {
   return fetchJSON(API_ENDPOINTS.AUTH_STATUS, { method: "POST" });
-}
-
-export async function login(email: string, password: string): Promise<LoginResponse> {
-  return fetchJSON(API_ENDPOINTS.LOGIN, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
 }
 
 export async function logout(): Promise<void> {
